@@ -59,6 +59,13 @@ textarea{min-height:76px}
 .si button{padding:0 10px}
 .si b{min-width:1.2em;text-align:center}
 .si>b:last-child{margin-left:auto;min-width:2.2em;color:var(--gold)}
+.choice{display:flex;align-items:end;gap:8px;margin-top:12px}
+.choice>div{flex:1}
+.choice button{flex:0 0 auto;padding:10px 16px;font-size:18px;font-weight:900;line-height:1}
+.choice button:disabled{opacity:.35;cursor:default}
+.chosen{margin:8px 0 0;color:var(--gold)}
+.pick{margin-left:10px;padding:3px 10px!important;font-size:14px!important;vertical-align:middle}
+.pick:disabled{opacity:.35;cursor:default}
 .big{font-size:36px;font-weight:900;letter-spacing:-.025em;line-height:1.11;color:#fff}
 .warn{color:#e88}
 @media(max-width:700px){.hero svg{display:none}.hero{padding-top:40px}}
@@ -74,7 +81,7 @@ const $=s=>document.querySelector(s);
 const ATTR=[['FOR','Força'],['AGI','Agilidade'],['CON','Constituição'],['INT','Inteligência'],['SEN','Sentido'],['PRI','Prisma']];
 const PER={Força:['Atletismo'],Agilidade:['Acrobacia','Furtividade','Prestidigitação'],Constituição:['Resistência','Tolerância à Dor','Recuperação Física'],Prisma:['Canalização Prismática','Moldagem Prismática'],Inteligência:['Arcanismo','História','Investigação','Natureza','Religião','Medicina','Ofícios','Engenharia'],Sentido:['Percepção','Intuição','Sobrevivência','Lidar com Animais (instintos)','Rastreamento','Vontade'],Carisma:['Persuasão','Atuação','Intimidação','Blefar','Lidar com Animais (domesticação)','Manipulação Prismática','Liderança']};
 const CLS={Vermelho:['Titânico','Guarda Vida','Bate Estaca'],Azul:['Molda Realidades','Domina Marés','Conduz Vontades'],Amarelo:['Atira Luz','Explode Sol','Arauto Solar'],Opaco:['Opaco'],Saturado:['Saturado']};
-const RACAS=['Humano','Grão-Nahuale','Zephyr','Gaicus','Saia’kin','Amazônico','Vulcanus','Nahul','Anão','Miudin','Lobisomem','Vampiro'];
+const RACAS=['Humano','Grão-Nahuale','Zephyr','Gaicus','Saia’kin','Amazônico','Vulcanus','Nahul','Anão','Miudin','Lobisomem','Vampiro','Arconte','Deviante'];
 const ANTS=['Nobre','Arcanista','Herói','Soldado','Sobrevivente','Ferreiro','Acólito','Cronista','Nascido das Ruas','Nômade'];
 const SEC=['','Roxo (Vermelho + Azul)','Laranja (Vermelho + Amarelo)','Verde (Azul + Amarelo)','Prateado (Empíreo)','Dourado (Antares)'];
 
@@ -86,7 +93,8 @@ const BON={raca:{},cls:{},ant:{}};
 const AK={Força:'FOR',Agilidade:'AGI',Constituição:'CON',Inteligência:'INT',Sentido:'SEN',Prisma:'PRI'};
 const fm=v=>(v>0?'+':'')+v;
 const ab=l=>l.map(s=>{const i=s.indexOf('|');return `<p style="margin:4px 0"><b>${s.slice(0,i)}:</b> ${s.slice(i+1)}</p>`}).join('');
-const abx=(t,c,p,a)=>`<details open class="${c}"><summary>${t}</summary><h3>Passivas</h3>${ab(p)}<h3>Ativas (1 EP)</h3>${ab(a)}</details>`;
+const skillEntries=(list,type)=>list.map(s=>{const i=s.indexOf('|');const n=s.slice(0,i);return `<p style="margin:4px 0"><b>${n}</b>${pick(type,n,`data-description="${encodeURIComponent(s.slice(i+1))}"`)}: ${s.slice(i+1)}</p>`}).join('');
+const abx=(t,c,p,a)=>`<details open class="${c}"><summary>${t}</summary><h3>Passivas</h3>${skillEntries(p,'pas')}<h3>Ativas (1 EP)</h3>${skillEntries(a,'ati')}</details>`;
 const UP=['Acrobata|+1 em testes de Força ou Agilidade para movimentos acrobáticos. +1 dado para remover Agarrado.','Adestrador|Faz animais próximos ficarem amistosos para tarefas simples. +1 dado em Carisma.','Agilidade supera a Força|Pode substituir testes de Força por Agilidade, se fizer sentido.','Andarilho da Natureza|Não gasta ação de movimentação em terreno difícil.','Atleta|+1 dado em testes físicos de corrida, salto e escalada. Levantar-se de caído não gasta abordagem.','Ator|+1 dado em Carisma para mimetizar pessoas. Imita vozes após ouvi-las por 1 minuto.','Atraente|+1 dado em Carisma Sociável contra criaturas atraídas por você.','Conexões|Possui contatos; +1 dado em Carisma na área de conexão.','Diplomata|+1 dado em testes de Carisma para exercer influência diplomática.','Furtivo|+1 dado em testes de Agilidade para ser sorrateiro.','Gíria das Ruas|Entende sinais e dialetos secretos criminosos.','Lobo Solitário|+1 dado em todas as abordagens se os aliados estiverem a Alcance Médio ou maior.','Manufaturar|Conserta itens (descanso curto) ou replica itens que já viu (descanso longo ou 8 curtos).','Mãos Rápidas|+1 dado em Agilidade para arrombar, roubar ou fazer truques.','Máscara da Natureza|+1 dado em Agilidade para se esconder em ambientes naturais (folhagem, chuva, névoa).','Parceiro Elemental|Invoca uma criatura para ajudar (1 EP). Ela ataca usando Sentido.','Praticante de Parkour|+1 dado em manobras em telhados e cordas. Pode escalar e saltar sem gastar abordagem.','Resistência ao Próprio Elemento|-1 de dano elemental do seu elemento (escolha 2 vezes para imunidade).','Sentidos Aguçados|Pode substituir rolagens de Inteligência por Sentido, se fizer sentido.','Sortudo|Substitui 2 valores de rolagens por dia pelo número 5.','Sorrateiro|+1 dado em testes de furtividade. A penumbra não causa desvantagem.'];
 const UA=['Aliados Quietos|Orienta o grupo a ser furtivo: só você rola Agilidade (+1 dado) pelo grupo.','Atacante Fervoroso|+1 no resultado das jogadas de ataque no turno.','Ataque Ameaçador|Após causar dano, deixa o alvo Amedrontado.','Ataque Atordoante|Adiciona a condição Atordoado ao ataque.','Aura de Coragem|Aliados a Alcance Curto não podem ser Amedrontados (dura 10 min).','Cumprimento Caloroso|Teste de Carisma instantâneo. Se passar, ganha +2 dados em testes com o alvo por 24h.','Esquiva Sobrenatural|Ao usar a ação Esquivar, se receber dano, subtraia 1.','Inspiração do Artista|Um aliado ganha um d4 para usar em uma rolagem nos próximos 10 min.','Surto de Ação|Ganha mais uma abordagem de Ação no turno.'];
 const VP=['Atleta|Treinamento físico extenso: +1 dado em testes físicos (correr, saltar, escalar). Levantar-se de caído não gasta abordagem.','Bravura|Resistência mental inabalável: pode tentar remover Amedrontado assim que o efeito é colocado, rolando com +1 dado.','Resistente a Venenos|+1 dado em testes de resistência a veneno; danos desse tipo causam -1 de dano.','Robusto|Ao escolher, +2 de Vigor máximo. Sempre que aumentar o Vigor por nível, ganha +1 extra.','Curandeiro|Cirurgião capacitado: ao usar kit de primeiros-socorros para estabilizar um aliado, ele recupera 1 de Vigor. Recupera dano com +1 dado em batalha.','Curandeiro (Caminho da Paz)|Gasta uma ação para “Recuperar Aliado”, rolando o dado de ataque para curar. Com esta habilidade, você causa só metade do dano nos ataques.'];
@@ -110,7 +118,7 @@ const TR={
 'Lobisomens (Arcontes)':{t:['Idade|Podem viver para sempre enquanto se alimentarem.','Tendência|Ordeiros em sua maioria; neutros e maus são maioria, e bons são extremamente raros.','Tamanho|Variável, de 1,50 m a 1,80 m.','Deslocamento|Longo.','Idiomas|Do local de origem da tribo + 1 à escolha.','Sentidos Superiores|Vantagem em testes de Audição e Olfato. +4 em percepção passiva.','Prata|Vulneráveis à prata (dano dobrado) e sofrem 2 de dano de fogo se começarem a rodada em contato físico.','A Fome|Precisam se alimentar 1 vez a cada 2 descansos longos; senão, teste de Vontade (Sentido) para não atacar a próxima criatura. Aguentam até 5 descansos longos sem comer, depois morrem.','A Fome Saciada|Ao devorar Humanos ou Criaturas Mágicas, ganham 3 Pontos da Fera. 1 Ponto = saciado por +1 descanso, ou Vantagem em um dado, ou +1 de dano no próximo ataque.','Transformação|Consome 2 Pontos da Fera para se transformar e manter o controle. Na forma de lobisomem ganham Garras (+1 dano cortante) e Mordida (+1 dano perfurante e cura metade do dano).','Lua Cheia|Transformam-se e fazem Teste de Vontade (CD 20) para resistir à Fome mesmo saciados. Não voltam à forma humana até a lua passar.'],x:'<h3>Alcateias (Dom Mágico)</h3>'+ab(['Garou (Soberano)|Dom da Dominação: impor vontade.','Karadin (Nórdia)|Dom do Vento.','Fenris (Algator)|Dom do Trovão.','Morphelia (Khoran)|Dom da Madeira e da Flora.','Estephanim (Zalíria)|Dom da Água.','Cerberus (Valafor)|Dom da Sombra.','Desconhecido|Memória perdida, sem conhecimento das origens.'])},
 'Vampiros (Deviantes)':{t:['Idade|Podem viver para sempre enquanto se alimentarem.','Tendência|Caóticos em sua maioria; neutros e maus são a regra.','Tamanho|Variável, de 1,50 m a 1,80 m.','Deslocamento|Longo.','Idiomas|Do local de origem do clã + 1 à escolha.','Visão no Escuro Superior|Enxerga até 30 m no escuro total.','Luz Solar|2 de dano radiante se começar o turno em área sob luz solar direta.','A Sede|Precisam de sangue 1 vez a cada 2 descansos longos, como a Fome dos Lobisomens (Teste de Vontade CD 17 para não atacar ao sentir cheiro de sangue ou ficar sem se alimentar).','A Sede Saciada|Ao sugar sangue de Humano ou Criatura Mágica, ganha 3 Pontos de Sangue. 1 Ponto = saciado por +1 descanso, Vantagem em dado, ou +1 de dano.','Morder|Projeta presas (+1 de dano perfurante e cura metade). Teste de Vontade CD 13 para não sugar a vítima até a morte, se não estiver saciado.'],x:'<h3>Clãs (Dom Mágico, conforme o Monarca)</h3>'+ab(['Hiei (Chamas Negras)|Manipulação voraz de fogo negro.','Kurayami (Escuridão)|Sombras e capacidade de erguer corpos.','Kaori (Mentiras)|Ilusões impecáveis capazes de derrubar reinos sem conflito armado.','Amano (Destruição)|Habilidade física elevada, estado berserker e combate desarmado.','Tsubame (Solidão)|Controle de baixas temperaturas e gelo.','Desconhecido|Não faz ideia da sua linhagem.'])}
 };
-const ant=(n,t,l,m,p,e)=>raca(n,'O',`${t}<br><b>Luxo:</b> ${l}<br><b>Lama:</b> ${m}<br><b>Perícias:</b> ${p}<br><b>Equipamento:</b> ${e}`);
+const ant=(n,t,l,m,p,e)=>`<details class="O"><summary>${n}${pick('ant',n,`data-gear="${encodeURIComponent(e)}"`)}</summary><p>${t}</p><p><b>Luxo:</b> ${l}<br><b>Lama:</b> ${m}<br><b>Perícias:</b> ${p}<br><b>Equipamento:</b> ${e}</p></details>`;
 const LORE={
 'Humanos':`A raça mais abundante, adaptável e jovem de Redai. Diferente dos outros povos, os humanos não foram criados por intervenção direta de entidades etéreas: surgiram da própria evolução da vida. São inovadores e ambiciosos, e constroem impérios através do comércio, da diplomacia e da conquista.`,
 'Nahuales (visão geral)':`Seres mágicos e quase imortais, a própria manifestação viva da Energia Prismática. Sua marca é o dom da metamorfose. Nas eras antigas, um Nahuale assumia a forma de qualquer ser vivo que visse; hoje, com a magia diluída no mundo, o poder se tornou limitado e especializado. Cada Nahuale nasce com afinidade a um grupo de animais (felinos, aves, seres aquáticos), definida por sua tribo e herança espiritual. Essa ligação dita sua forma natural e as características físicas que ele manifesta em combate e exploração. Os Nahuls perderam essa capacidade e os Grão-Nahuales têm regras próprias.`,
@@ -125,7 +133,9 @@ const LORE={
 'Miudins':`Os confortos de um lar são o objetivo da maioria dos miudins: um lugar para viver em paz e sossego, longe dos embates de exércitos. Alguns vivem em comunidades remotas; outros formam bandos nômades, atraídos pela estrada afora. Grandes mitos dizem que heróis miudins enfrentaram com bravura diversas adversidades, mas para os mais “raízes” tudo não passa de história. Medem cerca de 0,90 m, atingem a idade adulta aos 20 anos e chegam a 150. A maioria é leal e boa: têm bom coração, odeiam ver o sofrimento dos outros e não toleram a opressão.`,
 'Lobisomens (Arcontes)':`Para manter sua influência no Plano Terrestre, os Arcontes criaram os Lobisomens: criaturas mortais (originalmente humanos) que ganharam acesso aos poderes divinos. Para manter a essência viva, precisam se alimentar constantemente de carne, a essência vital. São comandados pelo Soberano (Garou) e têm laços profundos de alcateia. Podem viver para sempre enquanto se alimentarem. São ordeiros em sua maioria; neutros e maus são maioria, e bons são extremamente raros. Origens das alcateias: Karadin (Nórdia), Fenris (Algator), Morphelia (Khoran), Estephanim (Zalíria), Cerberus (Valafor).`,
 'Vampiros (Deviantes)':`Criaturas mortais que aceitaram a maldição para agir em nome dos Deviantes e precisam se alimentar constantemente de sangue. Os Primeiros Vampiros (Devam) são os mais temidos, pois herdaram habilidades diretas dos Monarcas. Podem viver para sempre enquanto se alimentarem. São caóticos em sua maioria; neutros e maus são a regra. O Dom Mágico depende do Monarca que os transformou.`};
-const raca=(n,c,t)=>`<details class="${c}"><summary>${n}</summary>${LORE[n]?`<p>${LORE[n]}</p>`:''}${TR[n]?trh(TR[n]):t}</details>`;
+const RACE_KEY={'Humanos':'Humano','Grão-Nahuale':'Grão-Nahuale','Zephyr (aves)':'Zephyr','Gaicus (terrestres)':'Gaicus','Saia’kins (símios)':'Saia’kin','Amazônicos (aquáticos)':'Amazônico','Vulcanus (dracônicos)':'Vulcanus','Nahuls':'Nahul','Anões':'Anão','Miudins':'Miudin','Arcontes':'Arconte','Deviantes':'Deviante','Lobisomens (Arcontes)':'Lobisomem','Vampiros (Deviantes)':'Vampiro'};
+const pick=(type,value,extra='')=>`<button class="btn ghost pick" data-pick="${type}" data-value="${value}" ${extra}>+</button>`;
+const raca=(n,c,t)=>`<details class="${c}"><summary>${n}${RACE_KEY[n]?pick('raca',RACE_KEY[n],`data-traits="${encodeURIComponent(TR[n]?trh(TR[n]):t)}"`):''}</summary>${LORE[n]?`<p>${LORE[n]}</p>`:''}${TR[n]?trh(TR[n]):t}</details>`;
 const G={
 inicio:['Início',`<h2>A Natureza do Mundo</h2><p>Prismária é o nome do sistema e do próprio universo onde as lendas serão forjadas: um mundo de contrastes profundos, com geografia exuberante, panteões recém-despertados, raças diversas e intrigas políticas. O plano mortal é <b>Redai</b>; o Plano Astral abriga os mundos de <b>Empíreo</b> e <b>Antares</b>.</p><p>Aqui a magia não é uma força abstrata ou distante: é visível, tátil e cromática. O Fluxo Prismático se manifesta em espectros de cor, moldando desde cidades submersas habitadas por povos esquecidos até aspectos biológicos e espirituais das criaturas. A Energia Prismática não define só a relação com a magia, mas com todo o mundo ao redor, ditando o equilíbrio (ou a falta dele) de todos os aspectos da realidade.</p><h2>Energia Prismática</h2><p>Ela é o tecido que sustenta a matéria, a mente e o espírito. Cada ser vivo, objeto, raio de sol ou tempestade carrega uma frequência desse espectro. Controlá-la não é dom exclusivo de magos reclusos: do guerreiro que canaliza um golpe devastador ao bardo que inspira aliados com uma melodia, todos canalizam o prisma.</p><p>A Energia Prismática (EP) é o sopro vital de Prismária: está na matéria, na mente e no espírito de tudo que existe. Ela se manifesta de três formas:</p><div class="grid"><div class="card R"><h3>Matéria e Manifestação</h3>Alterar o mundo físico: reforçar golpes, endurecer a pele, criar barreiras.</div><div class="card Y"><h3>Vigor e Vitalidade</h3>O combustível do corpo: força, velocidade, fôlego e superação de limites.</div><div class="card B"><h3>Vínculo e Vontade</h3>A projeção da mente sobre o ambiente: parceiros elementais, presença sobre aliados e inimigos.</div></div><p>Todos canalizam o prisma… <b>exceto os humanos</b>.</p>
 <h2>Guia rápido de criação</h2><div class="card"><ol><li><b>Narrativa:</b> escolha Nome, Raça, Antecedente e Classe.</li><li><b>Atributos:</b> 3 pontos entre Força, Agilidade, Constituição, Inteligência, Sentido e Prisma. Máximo +3, mínimo −3. Cada ponto negativo dá +1 ponto extra para distribuir.</li><li><b>Escolhas:</b> 2 perícias extras, 1 habilidade passiva, 1 habilidade ativa, 1 técnica de combate universal e 1 Técnica Singular criada por você.</li></ol></div>
@@ -149,9 +159,10 @@ ${raca('Deviantes','P','Raça considerada demoníaca, instigadora de terror. Ass
 ${raca('Lobisomens (Arcontes)','R',`Imortais enquanto se alimentam. Vantagem em Audição/Olfato, +4 percepção passiva. <b>Prata:</b> dano dobrado + 2 de fogo se em contato. <b>A Fome:</b> comer a cada 2 descansos longos (teste de Vontade para não atacar); morre após 5 sem comer. Devorar humanos ou criaturas mágicas dá 3 Pontos da Fera; transformar custa 2 (+1 cortante, mordida +1 perfurante e cura metade). <b>Lua Cheia:</b> transformação forçada, Vontade CD 20.<br><b>Alcateias:</b> Garou (Dominação), Karadin (Vento), Fenris (Trovão), Morphelia (Flora), Estephanim (Água), Cerberus (Sombra).`)}
 ${raca('Vampiros (Deviantes)','P',`Imortais enquanto se alimentam. Visão no escuro 30 m. <b>Luz Solar:</b> 2 de dano radiante por turno. <b>A Sede:</b> sangue a cada 2 descansos longos (Vontade CD 17); sangue dá 3 Pontos de Sangue. <b>Morder:</b> +1 perfurante e cura metade (Vontade CD 13).<br><b>Clãs:</b> Hiei (Chamas Negras), Kurayami (Escuridão), Kaori (Ilusões), Amano (Destruição/berserker), Tsubame (Gelo).`)}`],
 classes:['Classes',`<h2>Cores e Classes</h2><p>Sua classe é a forma exata como você molda a EP. Escolha uma Cor e uma das três ramificações.</p>
-<div class="card R"><h3>Caminho do Vermelho</h3>Força bruta, resiliência, linha de frente.<br><b>Titânico:</b> escudo vivo que domina o campo.<br><b>Guarda Vida:</b> muralha protetora dos aliados.<br><b>Bate Estaca:</b> demolição, força sísmica nos punhos e armas.</div>
-<div class="card B"><h3>Caminho do Azul</h3>Mente, sutileza e controle.<br><b>Molda Realidades:</b> ilusões, medo e confusão.<br><b>Domina Marés:</b> controle de terreno, gravidade e barreiras.<br><b>Conduz Vontades:</b> auras, laços e transferência de vitalidade.</div>
-<div class="card Y"><h3>Caminho do Amarelo</h3>Luz, precisão e alcance.<br><b>Atira Luz:</b> disparos cirúrgicos à distância.<br><b>Explode Sol:</b> explosões em área.<br><b>Arauto Solar:</b> feixes sustentados e pulsos atordoantes.</div>
+<div class="card R"><h3>Caminho do Vermelho</h3>Força bruta, resiliência, linha de frente.<br><b>Titânico</b>${pick('cls','Titânico','data-color="Vermelho"')}: escudo vivo que domina o campo.<br><b>Guarda Vida</b>${pick('cls','Guarda Vida','data-color="Vermelho"')}: muralha protetora dos aliados.<br><b>Bate Estaca</b>${pick('cls','Bate Estaca','data-color="Vermelho"')}: demolição, força sísmica nos punhos e armas.</div>
+<div class="card B"><h3>Caminho do Azul</h3>Mente, sutileza e controle.<br><b>Molda Realidades</b>${pick('cls','Molda Realidades','data-color="Azul"')}: ilusões, medo e confusão.<br><b>Domina Marés</b>${pick('cls','Domina Marés','data-color="Azul"')}: controle de terreno, gravidade e barreiras.<br><b>Conduz Vontades</b>${pick('cls','Conduz Vontades','data-color="Azul"')}: auras, laços e transferência de vitalidade.</div>
+<div class="card Y"><h3>Caminho do Amarelo</h3>Luz, precisão e alcance.<br><b>Atira Luz</b>${pick('cls','Atira Luz','data-color="Amarelo"')}: disparos cirúrgicos à distância.<br><b>Explode Sol</b>${pick('cls','Explode Sol','data-color="Amarelo"')}: explosões em área.<br><b>Arauto Solar</b>${pick('cls','Arauto Solar','data-color="Amarelo"')}: feixes sustentados e pulsos atordoantes.</div>
+<div class="card"><h3>Classes especiais</h3><b>Opaco</b>${pick('cls','Opaco','data-color="Opaco"')}<br>Sem EP, mas com capacidades físicas acima dos limites.<br><b>Saturado</b>${pick('cls','Saturado','data-color="Saturado"')}<br>Prisma colossal em um corpo frágil e dependente de suporte.</div>
 <details><summary>A visão de cada Cor e a natureza da EP</summary><p><b>A EP:</b> a magia não é uma força que se carrega dentro de si, mas a própria essência da vida: uma fonte pura e onipresente que pulsa no fogo que aquece, no ar que se respira, nas plantas e na terra. O Prismático é um catalisador: sintoniza a energia abundante do universo e a converte em EP utilizável. Ele não cria a energia, apenas a canaliza.</p><p><b>Vermelho:</b> personificação da força bruta, da paixão ardente e da resiliência inabalável. Amplifica o poder físico e a vitalidade, transformando o corpo em arma ou escudo. Seus conjuradores ficam na linha de frente: absorvem o impacto, protegem aliados e preferem o confronto direto. <i>Referências: energia amaldiçoada reforçando o corpo (Jujutsu Kaisen), Hulk e Wolverine.</i></p><p><b>Azul:</b> essência da mente, da sutileza e do controle. Molda a realidade pela influência, pela manipulação do ambiente e pela conexão com os outros. São estrategistas silenciosos e tecelões de laços invisíveis, que orquestram o campo, confundem inimigos ou os imobilizam com barreiras invisíveis. <i>Referência: Genjutsus (Naruto).</i></p><p><b>Amarelo:</b> manifestação da luz, da precisão e do impacto à distância. Estende a vontade além do alcance físico, condensando energia em projéteis, explosões e barreiras luminosas. Opera na retaguarda: atiradores e mestres do controle de área, que eliminam ameaças antes que se aproximem ou cegam com rajadas de luz. <i>Referência: Lanternas da DC.</i></p><p><b>Opaco:</b> nasce com o Prisma Descorado, sem nenhuma EP, por mutação ou interferência externa. O mundo compensa com sentidos, força, reflexos e velocidade que quebram os limites da biologia. <b>Saturado:</b> a lenda diz que, para cada Opaco que nasce, um Saturado surge. Seu prisma transborda, mas o corpo é frágil ou doente. <i>Referências: Toji e Maki (Jujutsu Kaisen), Mashle, Mechamaru.</i></p><p><b>Cores secundárias:</b> Roxo (Gojo, Julius e Yami); Laranja (Mai Zenin, Ken Ishiyama, Kage Bunshin); Verde (Natsu, Megumi, Thor). <b>Externas:</b> Prateado (Zanpakutous, Soul Eater) e Dourado (Jinchuuriki, Sukuna em Itadori).</p></details><h2>Cores Secundárias</h2><p>Exigem domínio das duas primárias formadoras.</p><div class="grid">
 <div class="card P"><h3>Roxo (Azul + Vermelho)</h3>Regras da física: gravidade, tempo e espaço.</div>
 <div class="card O"><h3>Laranja (Vermelho + Amarelo)</h3>Materialização de armas, ferramentas, clones e invocações.</div>
@@ -206,12 +217,21 @@ tec:['Técnicas',`<h2>Habilidades</h2><p>As Universais servem a qualquer Prismá
 ficha:['Ficha','']};
 
 /* ---------- Ficha ---------- */
-let S={at:{FOR:0,AGI:0,CON:0,INT:0,SEN:0,PRI:0},car:'Sociável',per:{},t:{},nivel:1};
+let S={at:{FOR:0,AGI:0,CON:0,INT:0,SEN:0,PRI:0},car:'Sociável',per:{},t:{},nivel:1,raca:'',ant:'',cls:'',selPas:'',selAti:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem('prism')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('prism',JSON.stringify(S))}catch(e){}};
+const asList=v=>Array.isArray(v)?v:(v?[v]:[]);
+S.selPas=asList(S.selPas);S.selAti=asList(S.selAti);
 const opt=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
-const TXT=[['pas','Habilidades Passivas (2)'],['ati','Habilidades Ativas'],['tc','Técnica de Combate Universal'],['sn','Técnica Singular: nome, cor, custo em EP e efeito'],['arma','Arma (dano, alcance)'],['arm','Armadura (Pontos de Defesa)'],['inv','Inventário, itens do antecedente e po'],['obs','Traços raciais e observações']];
-S.ant=S.ant||ANTS[0];S.raca=S.raca||RACAS[0];S.lx=S.lx||'Padrão';
+const TXT=[['tc','Técnica de Combate Universal'],['sn','Técnica Singular: nome, cor, custo em EP e efeito'],['arma','Arma (dano, alcance)'],['arm','Armadura (Pontos de Defesa)'],['inv','Inventário, itens do antecedente e po'],['obs','Traços raciais e observações']];
+const uniqueNames=a=>[...new Map(a.map(x=>[x.split('|')[0],x])).values()];
+const PASS=uniqueNames([...UP,...VP,...AP,...YP]);
+const ATIV=uniqueNames([...UA,...VA,...AA,...YA]);
+const choice=(id,label,items,value,placeholder)=>`<div class="choice"><div><label>${label}</label><select id="${id}"><option value="">${placeholder||'Escolha uma opção'}</option>${items.map(x=>{const n=x.split('|')[0];return `<option value="${n}" ${n===value?'selected':''}>${n}</option>`}).join('')}</select></div><button class="btn" data-choice="${id}" ${value?'disabled':''} aria-label="Adicionar ${label}">+</button></div>${value?`<p class="chosen"><b>Escolhido:</b> ${value}</p>`:''}`;
+const chosenField=(label,value)=>`<div><label>${label}</label><div class="chosen">${value||'Nenhuma escolha realizada nas abas do sistema'}</div></div>`;
+const skillLimit=()=>S.raca==='Nahul'?2:1;
+const skillChoice=(id,label,items,values)=>`<div class="choice"><div><label>${label} (${values.length}/${skillLimit()})</label><select id="${id}"><option value="">Escolha uma habilidade</option>${items.map(x=>{const n=x.split('|')[0];return `<option value="${n}" ${values.includes(n)?'disabled':''}>${n}</option>`}).join('')}</select></div><button class="btn" data-choice="${id}" ${values.length>=skillLimit()?'disabled':''} aria-label="Adicionar ${label}">+</button></div>${values.map(v=>`<p class="chosen"><b>Escolhida:</b> ${v}</p>`).join('')}`;
+S.lx=S.lx||'Padrão';
 const bon=k=>(BON.raca[S.raca]?.[k]||0)+(BON.cls[S.cls]?.[k]||0)+(BON.ant[S.ant]?.[k]||0);
 const mod=k=>S.at[k]+bon(k);
 const bonTxt=k=>bon(k)?` <small style="color:var(--b)">(${fm(bon(k))} origem)</small>`:'';
@@ -222,11 +242,11 @@ function stats(){const c=mod('CON'),p=mod('PRI'),n=Math.max(1,+S.nivel||1);retur
 function fichaHTML(){const st=stats(),left=3-Object.values(S.at).reduce((a,b)=>a+b,0);
 return `<h2>Criador de Ficha</h2><div class="card"><div class="row">
 <div><label>Nome</label><input id="nome" value="${S.nome||''}"></div>
-<div><label>Raça</label><select id="raca">${opt(RACAS,S.raca)}</select></div>
-<div><label>Antecedente</label><select id="ant">${opt(ANTS,S.ant)}</select></div>
+${chosenField('Raça',S.raca)}
+${chosenField('Antecedente',S.ant)}
 <div><label>Luxo ou Lama</label><select id="lx">${opt(['Padrão','Luxo','Lama'],S.lx)}</select></div>
 <div><label>Cor primária</label><select id="cor">${opt(Object.keys(CLS),S.cor||'Vermelho')}</select></div>
-<div><label>Classe</label><select id="cls">${opt(CLS[S.cor||'Vermelho'],S.cls)}</select></div>
+${chosenField('Classe',S.cls)}
 <div><label>Cor secundária</label><select id="sec">${opt(SEC,S.sec)}</select></div>
 <div><label>Nível</label><input id="nivel" type="number" min="1" max="30" value="${S.nivel}"></div>
 <div><label>Pontos de Prismária (PP)</label><input id="pp" type="number" min="0" value="${S.pp??1}"></div></div></div>
@@ -235,17 +255,36 @@ return `<h2>Criador de Ficha</h2><div class="card"><div class="row">
 ${ATTR.map(([k,n])=>`<div class="at"><span>${n}</span><span><button data-a="${k}" data-d="-1">−</button> <b>${S.at[k]>0?'+':''}${S.at[k]}</b>${bonTxt(k)} <button data-a="${k}" data-d="1">+</button></span></div>`).join('')}
 <div class="at"><span>Carisma</span><select id="car" style="width:auto"><option ${S.car==='Sociável'?'selected':''}>Sociável</option><option ${S.car==='Intimidador'?'selected':''}>Intimidador</option></select><b>${S.car==='Sociável'?'+1 / −1':'−1 / +1'}</b></div></div>
 <div class="card"><h3>Perícias</h3><p style="margin:0 0 8px">Antecedente: <b>${(ANT_SK[S.ant]||[]).join(' e ')||'escolha 2 entre Atletismo, Persuasão e Intimidação (marque abaixo)'}</b>${RACE_SK[S.raca]?` · Raça: <b>${RACE_SK[S.raca].join(', ')}</b>`:''}<br><span style="color:var(--b)">${S.lx==='Luxo'?'Luxo: '+LXA[S.ant][0]:S.lx==='Lama'?'Lama: '+LXA[S.ant][1]:'Antecedente padrão, sem Luxo ou Lama'}</span><br><small class="sub">O contador é o número de proficiências (cada uma soma +1): as de raça e antecedente já vêm contadas, e você usa + para as extras. O valor dourado é o bônus total (atributo + proficiência).</small></p>${Object.entries(PER).map(([a,l])=>`<h3 style="margin:16px 0 6px">${a}</h3><div class="sg">${l.map(p=>`<span class="si"><button data-x="${p}" data-d="-1" ${(+S.per[p]||0)?'':'disabled'}>−</button><b>${prof(p)}</b><button data-x="${p}" data-d="1" ${(+S.per[p]||0)>=4?'disabled':''}>+</button> ${p} <b style="color:var(--gold)">${fm(skTot(a,p))}</b></span>`).join('')}</div>`).join('')}</div>
-<div class="card"><h3>Habilidades, técnicas e equipamento</h3>${TXT.map(([k,l])=>`<label>${l}</label><textarea data-t="${k}">${S.t[k]||''}</textarea>`).join('')}
+<div class="card"><h3>Habilidades, técnicas e equipamento</h3><p><small>Escolhas iniciais: 1 habilidade passiva e 1 habilidade ativa. Nahul recebe 2 passivas e 2 ativas. Depois de atingir o limite, novas adições ficam bloqueadas.</small></p>${skillChoice('selPas','Habilidade passiva',PASS,S.selPas)}${skillChoice('selAti','Habilidade ativa',ATIV,S.selAti)}${TXT.map(([k,l])=>`<label>${l}</label><textarea data-t="${k}">${S.t[k]||''}</textarea>`).join('')}
 <label>Cicatrizes (−1 Vitalidade ou EP máximos cada)</label>${[1,2,3].map(i=>`<label class="sk"><input type="checkbox" data-p="__c${i}" ${S.per['__c'+i]?'checked':''}>Cicatriz ${i}</label>`).join('')}</div>
 <button class="btn" id="pdf">Exportar PDF</button> <span id="msg" class="sub"></span>`}
+function decodeData(v){try{return decodeURIComponent(v||'')}catch(e){return v||''}}
+function bindPicks(){
+$('#m').querySelectorAll('[data-pick]').forEach(b=>{
+const type=b.dataset.pick,locked=type==='raca'?S.raca:type==='ant'?S.ant:type==='cls'?S.cls:type==='pas'?S.selPas:S.selAti;
+const limit=type==='pas'||type==='ati'?skillLimit():1;
+const selected=type==='pas'?S.selPas:type==='ati'?S.selAti:[];
+if((type==='pas'||type==='ati')?selected.length>=limit:locked)b.disabled=true;
+b.onclick=()=>{
+if((type==='pas'||type==='ati')?selected.length>=limit:locked)return;
+const value=b.dataset.value;
+if(type==='raca'){if(S.raca)return;S.raca=value;S.t.obs=`Traços raciais de ${value}: ${decodeData(b.dataset.traits).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()}`}
+if(type==='ant'){if(S.ant)return;S.ant=value;S.t.inv=`Equipamento inicial de ${value}: ${decodeData(b.dataset.gear)}`}
+if(type==='cls'){if(S.cls)return;S.cls=value;S.cor=b.dataset.color||S.cor||'Vermelho'}
+if(type==='pas'){if(S.selPas.length>=limit||S.selPas.includes(value))return;S.selPas.push(value);S.t.pas=S.selPas.map(n=>{const item=PASS.find(x=>x.startsWith(n+'|'));return item?`${n}: ${item.slice(item.indexOf('|')+1)}`:n}).join(' | ')}
+if(type==='ati'){if(S.selAti.length>=limit||S.selAti.includes(value))return;S.selAti.push(value);S.t.ati=S.selAti.map(n=>{const item=ATIV.find(x=>x.startsWith(n+'|'));return item?`${n}: ${item.slice(item.indexOf('|')+1)}`:n}).join(' | ')}
+save();render('ficha');scrollTo(0,0)
+}
+})}
 function bindFicha(){
 const m=$('#m');
+m.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{const id=b.dataset.choice,select=$('#'+id),value=select.value;if(!value)return;if(S[id])return;S[id]=value;save();render('ficha')});
 m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const p=b.dataset.x,v=(+S.per[p]||0)+ +b.dataset.d;if(v<0||v>4)return;S.per[p]=v;save();render('ficha')});
 m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const k=b.dataset.a,v=S.at[k]+ +b.dataset.d;if(v<-3||v>3)return;S.at[k]=v;save();render('ficha')});
 m.querySelectorAll('[data-p]').forEach(c=>c.onchange=()=>{S.per[c.dataset.p]=c.checked;save();if(!c.dataset.p.startsWith('__'))render('ficha')});
 m.querySelectorAll('[data-t]').forEach(c=>c.oninput=()=>{S.t[c.dataset.t]=c.value;save()});
 const f={nome:'nome',raca:'raca',ant:'ant',lx:'lx',cor:'cor',cls:'cls',sec:'sec',nivel:'nivel',pp:'pp',car:'car'};
-Object.entries(f).forEach(([id,k])=>{const e=$('#'+id);e.onchange=()=>{S[k]=e.value;if(id==='cor')S.cls=CLS[e.value][0];save();if(['cor','nivel','car','raca','ant','lx','cls'].includes(id))render('ficha')};if(id==='nome')e.oninput=()=>{S.nome=e.value;save()}});
+Object.entries(f).forEach(([id,k])=>{const e=$('#'+id);if(!e)return;e.onchange=()=>{if((id==='raca'||id==='ant'||id==='cls'||id==='selPas'||id==='selAti')&&S[k])return;S[k]=e.value;save();if(['cor','nivel','car','raca','ant','lx','cls','selPas','selAti'].includes(id))render('ficha')};if(id==='nome')e.oninput=()=>{S.nome=e.value;save()}});
 $('#pdf').onclick=exportPDF}
 async function exportPDF(){
 const {jsPDF}=window.jspdf,d=new jsPDF(),st=stats();let y=18;
@@ -263,6 +302,9 @@ ln(ATTR.map(([k,n])=>`${n}: ${fm(mod(k))}`).join('   |   '));
 ln(`Carisma: ${S.car} (${S.car==='Sociável'?'Sociável +1 / Intimidador −1':'Intimidador +1 / Sociável −1'})`);y+=3;
 ln('PERÍCIAS PROFICIENTES (+1)',12,true,90);
 ln(Object.values(PER).flat().filter(p=>prof(p)).map(p=>`${p} (+${prof(p)})`).join(', ')||'—');y+=3;
+ln('HABILIDADES ESCOLHIDAS',12,true,90);
+ln(`Passivas: ${S.selPas.join(', ')||'—'}`);
+ln(`Ativas: ${S.selAti.join(', ')||'—'}`);y+=3;
 TXT.forEach(([k,l])=>{ln(l.toUpperCase(),10,true,90);ln(S.t[k]||'—');y+=2});
 ln('CICATRIZES: '+[1,2,3].map(i=>S.per['__c'+i]?'[X]':'[ ]').join(' '),11,true);
 try{
@@ -277,6 +319,7 @@ function render(id){
 $('#nav').innerHTML=Object.entries(G).map(([k,v])=>`<button class="${k===id?'on':''}" data-k="${k}">${v[0]}</button>`).join('');
 $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{render(b.dataset.k);scrollTo(0,0)});
 $('#m').innerHTML=id==='ficha'?fichaHTML():G[id][1];
+bindPicks();
 if(id==='ficha')bindFicha()}
 render('inicio');
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{render(b.dataset.go);scrollTo(0,0)});
