@@ -64,6 +64,7 @@ textarea{min-height:76px}
 .choice button{flex:0 0 auto;padding:10px 16px;font-size:18px;font-weight:900;line-height:1}
 .choice button:disabled{opacity:.35;cursor:default}
 .chosen{margin:8px 0 0;color:var(--gold)}
+.goto{width:100%;text-align:left;padding:10px 12px;font-size:14px;color:var(--mut);margin-top:8px}.tec{display:flex;gap:8px;align-items:flex-start;margin-top:8px}.tec textarea{flex:1}.tec button{padding:8px 14px}
 .pick{margin-left:10px;padding:3px 10px!important;font-size:14px!important;vertical-align:middle}
 .pick:disabled{opacity:.35;cursor:default}
 .big{font-size:36px;font-weight:900;letter-spacing:-.025em;line-height:1.11;color:#fff}
@@ -222,13 +223,14 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('prism')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('prism',JSON.stringify(S))}catch(e){}};
 const asList=v=>Array.isArray(v)?v:(v?[v]:[]);
 S.selPas=asList(S.selPas);S.selAti=asList(S.selAti);
+S.tecs=Array.isArray(S.tecs)&&S.tecs.length?S.tecs:[(S.t&&S.t.sn)||''];
 const opt=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
-const TXT=[['tc','Técnica de Combate Universal'],['sn','Técnica Singular: nome, cor, custo em EP e efeito'],['arma','Arma (dano, alcance)'],['arm','Armadura (Pontos de Defesa)'],['inv','Inventário, itens do antecedente e po'],['obs','Traços raciais e observações']];
+const TXT=[['arma','Arma (dano, alcance)'],['arm','Armadura (Pontos de Defesa)'],['inv','Inventário, itens do antecedente e po'],['obs','Traços raciais e observações']];
 const uniqueNames=a=>[...new Map(a.map(x=>[x.split('|')[0],x])).values()];
 const PASS=uniqueNames([...UP,...VP,...AP,...YP]);
 const ATIV=uniqueNames([...UA,...VA,...AA,...YA]);
 const choice=(id,label,items,value,placeholder)=>`<div class="choice"><div><label>${label}</label><select id="${id}"><option value="">${placeholder||'Escolha uma opção'}</option>${items.map(x=>{const n=x.split('|')[0];return `<option value="${n}" ${n===value?'selected':''}>${n}</option>`}).join('')}</select></div><button class="btn" data-choice="${id}" ${value?'disabled':''} aria-label="Adicionar ${label}">+</button></div>${value?`<p class="chosen"><b>Escolhido:</b> ${value}</p>`:''}`;
-const chosenField=(label,value)=>`<div><label>${label}</label><div class="chosen">${value||'Nenhuma escolha realizada nas abas do sistema'}</div></div>`;
+const chosenField=(label,value,tab)=>`<div><label>${label}</label>${value?`<div class="chosen">${value}</div>`:`<button type="button" class="btn ghost goto" data-goto="${tab}">Nenhuma escolha realizada. Clique para escolher →</button>`}</div>`;
 const skillLimit=()=>S.raca==='Nahul'?2:1;
 const skillChoice=(id,label,items,values)=>`<div class="choice"><div><label>${label} (${values.length}/${skillLimit()})</label><select id="${id}"><option value="">Escolha uma habilidade</option>${items.map(x=>{const n=x.split('|')[0];return `<option value="${n}" ${values.includes(n)?'disabled':''}>${n}</option>`}).join('')}</select></div><button class="btn" data-choice="${id}" ${values.length>=skillLimit()?'disabled':''} aria-label="Adicionar ${label}">+</button></div>${values.map(v=>`<p class="chosen"><b>Escolhida:</b> ${v}</p>`).join('')}`;
 S.lx=S.lx||'Padrão';
@@ -242,11 +244,11 @@ function stats(){const c=mod('CON'),p=mod('PRI'),n=Math.max(1,+S.nivel||1);retur
 function fichaHTML(){const st=stats(),left=3-Object.values(S.at).reduce((a,b)=>a+b,0);
 return `<h2>Criador de Ficha</h2><div class="card"><div class="row">
 <div><label>Nome</label><input id="nome" value="${S.nome||''}"></div>
-${chosenField('Raça',S.raca)}
-${chosenField('Antecedente',S.ant)}
+${chosenField('Raça',S.raca,'racas')}
+${chosenField('Antecedente',S.ant,'ant')}
 <div><label>Luxo ou Lama</label><select id="lx">${opt(['Padrão','Luxo','Lama'],S.lx)}</select></div>
 <div><label>Cor primária</label><select id="cor">${opt(Object.keys(CLS),S.cor||'Vermelho')}</select></div>
-${chosenField('Classe',S.cls)}
+${chosenField('Classe',S.cls,'classes')}
 <div><label>Cor secundária</label><select id="sec">${opt(SEC,S.sec)}</select></div>
 <div><label>Nível</label><input id="nivel" type="number" min="1" max="30" value="${S.nivel}"></div>
 <div><label>Pontos de Prismária (PP)</label><input id="pp" type="number" min="0" value="${S.pp??1}"></div></div></div>
@@ -255,9 +257,9 @@ ${chosenField('Classe',S.cls)}
 ${ATTR.map(([k,n])=>`<div class="at"><span>${n}</span><span><button data-a="${k}" data-d="-1">−</button> <b>${S.at[k]>0?'+':''}${S.at[k]}</b>${bonTxt(k)} <button data-a="${k}" data-d="1">+</button></span></div>`).join('')}
 <div class="at"><span>Carisma</span><select id="car" style="width:auto"><option ${S.car==='Sociável'?'selected':''}>Sociável</option><option ${S.car==='Intimidador'?'selected':''}>Intimidador</option></select><b>${S.car==='Sociável'?'+1 / −1':'−1 / +1'}</b></div></div>
 <div class="card"><h3>Perícias</h3><p style="margin:0 0 8px">Antecedente: <b>${(ANT_SK[S.ant]||[]).join(' e ')||'escolha 2 entre Atletismo, Persuasão e Intimidação (marque abaixo)'}</b>${RACE_SK[S.raca]?` · Raça: <b>${RACE_SK[S.raca].join(', ')}</b>`:''}<br><span style="color:var(--b)">${S.lx==='Luxo'?'Luxo: '+LXA[S.ant][0]:S.lx==='Lama'?'Lama: '+LXA[S.ant][1]:'Antecedente padrão, sem Luxo ou Lama'}</span><br><small class="sub">O contador é o número de proficiências (cada uma soma +1): as de raça e antecedente já vêm contadas, e você usa + para as extras. O valor dourado é o bônus total (atributo + proficiência).</small></p>${Object.entries(PER).map(([a,l])=>`<h3 style="margin:16px 0 6px">${a}</h3><div class="sg">${l.map(p=>`<span class="si"><button data-x="${p}" data-d="-1" ${(+S.per[p]||0)?'':'disabled'}>−</button><b>${prof(p)}</b><button data-x="${p}" data-d="1" ${(+S.per[p]||0)>=4?'disabled':''}>+</button> ${p} <b style="color:var(--gold)">${fm(skTot(a,p))}</b></span>`).join('')}</div>`).join('')}</div>
-<div class="card"><h3>Habilidades, técnicas e equipamento</h3><p><small>Escolhas iniciais: 1 habilidade passiva e 1 habilidade ativa. Nahul recebe 2 passivas e 2 ativas. Depois de atingir o limite, novas adições ficam bloqueadas.</small></p>${skillChoice('selPas','Habilidade passiva',PASS,S.selPas)}${skillChoice('selAti','Habilidade ativa',ATIV,S.selAti)}${TXT.map(([k,l])=>`<label>${l}</label><textarea data-t="${k}">${S.t[k]||''}</textarea>`).join('')}
+<div class="card"><h3>Habilidades, técnicas e equipamento</h3><p><small>Escolhas iniciais: 1 habilidade passiva e 1 habilidade ativa. Nahul recebe 2 passivas e 2 ativas. Depois de atingir o limite, novas adições ficam bloqueadas.</small></p>${skillChoice('selPas','Habilidade passiva',PASS,S.selPas)}${skillChoice('selAti','Habilidade ativa',ATIV,S.selAti)}<div class="choice"><div><label>Técnica de Combate Prismática</label></div><button class="btn" id="addtec" aria-label="Adicionar técnica">+</button></div>${S.tecs.map((t,i)=>`<div class="tec"><textarea data-tec="${i}" placeholder="Nome, cor, custo em EP e efeito">${t}</textarea>${S.tecs.length>1?`<button class="btn ghost" data-rmtec="${i}" aria-label="Remover técnica">−</button>`:''}</div>`).join('')}${TXT.map(([k,l])=>`<label>${l}</label><textarea data-t="${k}">${S.t[k]||''}</textarea>`).join('')}
 <label>Cicatrizes (−1 Vitalidade ou EP máximos cada)</label>${[1,2,3].map(i=>`<label class="sk"><input type="checkbox" data-p="__c${i}" ${S.per['__c'+i]?'checked':''}>Cicatriz ${i}</label>`).join('')}</div>
-<button class="btn" id="pdf">Exportar PDF</button> <span id="msg" class="sub"></span>`}
+<button class="btn" id="pdf">Exportar PDF</button> <button class="btn ghost" id="impbtn">Importar PDF</button><input type="file" id="imp" accept="application/pdf" hidden> <span id="msg" class="sub"></span>`}
 function decodeData(v){try{return decodeURIComponent(v||'')}catch(e){return v||''}}
 function bindPicks(){
 $('#m').querySelectorAll('[data-pick]').forEach(b=>{
@@ -278,6 +280,10 @@ save();render('ficha');scrollTo(0,0)
 })}
 function bindFicha(){
 const m=$('#m');
+m.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{render(b.dataset.goto);scrollTo(0,0)});
+const addT=$('#addtec');if(addT)addT.onclick=()=>{S.tecs.push('');save();render('ficha')};
+m.querySelectorAll('[data-tec]').forEach(c=>c.oninput=()=>{S.tecs[+c.dataset.tec]=c.value;save()});
+m.querySelectorAll('[data-rmtec]').forEach(b=>b.onclick=()=>{S.tecs.splice(+b.dataset.rmtec,1);if(!S.tecs.length)S.tecs=[''];save();render('ficha')});
 m.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{const id=b.dataset.choice,select=$('#'+id),value=select.value;if(!value)return;if(S[id])return;S[id]=value;save();render('ficha')});
 m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const p=b.dataset.x,v=(+S.per[p]||0)+ +b.dataset.d;if(v<0||v>4)return;S.per[p]=v;save();render('ficha')});
 m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const k=b.dataset.a,v=S.at[k]+ +b.dataset.d;if(v<-3||v>3)return;S.at[k]=v;save();render('ficha')});
@@ -285,9 +291,10 @@ m.querySelectorAll('[data-p]').forEach(c=>c.onchange=()=>{S.per[c.dataset.p]=c.c
 m.querySelectorAll('[data-t]').forEach(c=>c.oninput=()=>{S.t[c.dataset.t]=c.value;save()});
 const f={nome:'nome',raca:'raca',ant:'ant',lx:'lx',cor:'cor',cls:'cls',sec:'sec',nivel:'nivel',pp:'pp',car:'car'};
 Object.entries(f).forEach(([id,k])=>{const e=$('#'+id);if(!e)return;e.onchange=()=>{if((id==='raca'||id==='ant'||id==='cls'||id==='selPas'||id==='selAti')&&S[k])return;S[k]=e.value;save();if(['cor','nivel','car','raca','ant','lx','cls','selPas','selAti'].includes(id))render('ficha')};if(id==='nome')e.oninput=()=>{S.nome=e.value;save()}});
-$('#pdf').onclick=exportPDF}
+$('#pdf').onclick=exportPDF;$('#impbtn').onclick=()=>$('#imp').click();$('#imp').onchange=e=>importPDF(e.target.files[0])}
 async function exportPDF(){
 const {jsPDF}=window.jspdf,d=new jsPDF(),st=stats();let y=18;
+d.setProperties({title:'Ficha Prismária',keywords:'PRISM1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))))});
 const ln=(t,sz=11,b=false,col=0)=>{d.setFontSize(sz);d.setFont('helvetica',b?'bold':'normal');d.setTextColor(col);d.splitTextToSize(String(t),180).forEach(l=>{if(y>textY()){d.addPage();y=18}d.text(l,15,y);y+=sz*0.5+1.5})};
 const textY=()=>280;
 ln('PRISMÁRIA RPG — Ficha de Personagem',16,true,90);y+=2;
@@ -305,6 +312,7 @@ ln(Object.values(PER).flat().filter(p=>prof(p)).map(p=>`${p} (+${prof(p)})`).joi
 ln('HABILIDADES ESCOLHIDAS',12,true,90);
 ln(`Passivas: ${S.selPas.join(', ')||'—'}`);
 ln(`Ativas: ${S.selAti.join(', ')||'—'}`);y+=3;
+ln('TÉCNICAS DE COMBATE PRISMÁTICAS',10,true,90);S.tecs.forEach((t,i)=>ln(`${i+1}. ${t||'—'}`));y+=2;
 TXT.forEach(([k,l])=>{ln(l.toUpperCase(),10,true,90);ln(S.t[k]||'—');y+=2});
 ln('CICATRIZES: '+[1,2,3].map(i=>S.per['__c'+i]?'[X]':'[ ]').join(' '),11,true);
 try{
@@ -314,6 +322,11 @@ await dl.save({filename:`ficha-${(S.nome||'personagem').replace(/[^\w-]+/g,'_')}
 $('#msg').textContent='PDF pronto!';
 }catch(e){$('#msg').textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível salvar o PDF.'}}
 
+async function importPDF(f){
+if(!f)return;let ok=false;
+try{const txt=new TextDecoder('latin1').decode(new Uint8Array(await f.arrayBuffer()));const mt=txt.match(/PRISM1:([A-Za-z0-9+\/=]+)/);
+if(mt){const d=JSON.parse(decodeURIComponent(escape(atob(mt[1]))));if(d&&d.at){S=Object.assign({at:{FOR:0,AGI:0,CON:0,INT:0,SEN:0,PRI:0},car:'Sociável',per:{},t:{},nivel:1,raca:'',ant:'',cls:''},d);S.selPas=asList(S.selPas);S.selAti=asList(S.selAti);S.tecs=Array.isArray(S.tecs)&&S.tecs.length?S.tecs:[''];save();ok=true}}}catch(e){}
+render('ficha');$('#msg').textContent=ok?'Ficha importada!':'Não encontrei dados da ficha neste PDF. Use um PDF exportado por este site (versão atual).'}
 /* ---------- App ---------- */
 function render(id){
 $('#nav').innerHTML=Object.entries(G).map(([k,v])=>`<button class="${k===id?'on':''}" data-k="${k}">${v[0]}</button>`).join('');
