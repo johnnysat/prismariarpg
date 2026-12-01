@@ -284,7 +284,9 @@ m.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{render(b.dataset.got
 const addT=$('#addtec');if(addT)addT.onclick=()=>{S.tecs.push('');save();render('ficha')};
 m.querySelectorAll('[data-tec]').forEach(c=>c.oninput=()=>{S.tecs[+c.dataset.tec]=c.value;save()});
 m.querySelectorAll('[data-rmtec]').forEach(b=>b.onclick=()=>{S.tecs.splice(+b.dataset.rmtec,1);if(!S.tecs.length)S.tecs=[''];save();render('ficha')});
-m.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{const id=b.dataset.choice,select=$('#'+id),value=select.value;if(!value)return;if(S[id])return;S[id]=value;save();render('ficha')});
+m.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{const id=b.dataset.choice,select=$('#'+id),value=select.value;if(!value)return;
+if(id==='selPas'||id==='selAti'){const arr=S[id],list=id==='selPas'?PASS:ATIV;if(arr.length>=skillLimit()||arr.includes(value))return;arr.push(value);S.t[id==='selPas'?'pas':'ati']=arr.map(n=>{const it=list.find(x=>x.startsWith(n+'|'));return it?`${n}: ${it.slice(it.indexOf('|')+1)}`:n}).join(' | ');save();render('ficha');return}
+if(S[id])return;S[id]=value;save();render('ficha')});
 m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const p=b.dataset.x,v=(+S.per[p]||0)+ +b.dataset.d;if(v<0||v>4)return;S.per[p]=v;save();render('ficha')});
 m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const k=b.dataset.a,v=S.at[k]+ +b.dataset.d;if(v<-3||v>3)return;S.at[k]=v;save();render('ficha')});
 m.querySelectorAll('[data-p]').forEach(c=>c.onchange=()=>{S.per[c.dataset.p]=c.checked;save();if(!c.dataset.p.startsWith('__'))render('ficha')});
@@ -310,8 +312,9 @@ ln(`Carisma: ${S.car} (${S.car==='Sociável'?'Sociável +1 / Intimidador −1':'
 ln('PERÍCIAS PROFICIENTES (+1)',12,true,90);
 ln(Object.values(PER).flat().filter(p=>prof(p)).map(p=>`${p} (+${prof(p)})`).join(', ')||'—');y+=3;
 ln('HABILIDADES ESCOLHIDAS',12,true,90);
-ln(`Passivas: ${S.selPas.join(', ')||'—'}`);
-ln(`Ativas: ${S.selAti.join(', ')||'—'}`);y+=3;
+const skd=(n,l)=>{const it=l.find(x=>x.startsWith(n+'|'));return '- '+(it?`${n}: ${it.slice(it.indexOf('|')+1)}`:n)};
+ln('Passivas',10,true,90);(S.selPas.length?S.selPas:['—']).forEach(n=>ln(n==='—'?n:skd(n,PASS)));
+ln('Ativas (1 EP)',10,true,90);(S.selAti.length?S.selAti:['—']).forEach(n=>ln(n==='—'?n:skd(n,ATIV)));y+=3;
 ln('TÉCNICAS DE COMBATE PRISMÁTICAS',10,true,90);S.tecs.forEach((t,i)=>ln(`${i+1}. ${t||'—'}`));y+=2;
 TXT.forEach(([k,l])=>{ln(l.toUpperCase(),10,true,90);ln(S.t[k]||'—');y+=2});
 ln('CICATRIZES: '+[1,2,3].map(i=>S.per['__c'+i]?'[X]':'[ ]').join(' '),11,true);
