@@ -259,10 +259,10 @@ ${ATTR.map(([k,n])=>`<div class="at"><span>${n}</span><span><button data-a="${k}
 <div class="card"><h3>Perícias</h3><p style="margin:0 0 8px">Antecedente: <b>${(ANT_SK[S.ant]||[]).join(' e ')||'escolha 2 entre Atletismo, Persuasão e Intimidação (marque abaixo)'}</b>${RACE_SK[S.raca]?` · Raça: <b>${RACE_SK[S.raca].join(', ')}</b>`:''}<br><span style="color:var(--b)">${S.lx==='Luxo'?'Luxo: '+LXA[S.ant][0]:S.lx==='Lama'?'Lama: '+LXA[S.ant][1]:'Antecedente padrão, sem Luxo ou Lama'}</span><br><small class="sub">O contador é o número de proficiências (cada uma soma +1): as de raça e antecedente já vêm contadas, e você usa + para as extras. O valor dourado é o bônus total (atributo + proficiência).</small></p>${Object.entries(PER).map(([a,l])=>`<h3 style="margin:16px 0 6px">${a}</h3><div class="sg">${l.map(p=>`<span class="si"><button data-x="${p}" data-d="-1" ${(+S.per[p]||0)?'':'disabled'}>−</button><b>${prof(p)}</b><button data-x="${p}" data-d="1" ${(+S.per[p]||0)>=4?'disabled':''}>+</button> ${p} <b style="color:var(--gold)">${fm(skTot(a,p))}</b></span>`).join('')}</div>`).join('')}</div>
 <div class="card"><h3>Habilidades, técnicas e equipamento</h3><p><small>Escolhas iniciais: 1 habilidade passiva e 1 habilidade ativa. Nahul recebe 2 passivas e 2 ativas. Depois de atingir o limite, novas adições ficam bloqueadas.</small></p>${skillChoice('selPas','Habilidade passiva',PASS,S.selPas)}${skillChoice('selAti','Habilidade ativa',ATIV,S.selAti)}<div class="choice"><div><label>Técnica de Combate Prismática</label></div><button class="btn" id="addtec" aria-label="Adicionar técnica">+</button></div>${S.tecs.map((t,i)=>`<div class="tec"><textarea data-tec="${i}" placeholder="Nome, cor, custo em EP e efeito">${t}</textarea>${S.tecs.length>1?`<button class="btn ghost" data-rmtec="${i}" aria-label="Remover técnica">−</button>`:''}</div>`).join('')}${TXT.map(([k,l])=>`<label>${l}</label><textarea data-t="${k}">${S.t[k]||''}</textarea>`).join('')}
 <label>Cicatrizes (−1 Vitalidade ou EP máximos cada)</label>${[1,2,3].map(i=>`<label class="sk"><input type="checkbox" data-p="__c${i}" ${S.per['__c'+i]?'checked':''}>Cicatriz ${i}</label>`).join('')}</div>
-<button class="btn" id="pdf">Exportar PDF</button> <button class="btn ghost" id="impbtn">Importar PDF</button><input type="file" id="imp" accept="application/pdf" hidden> <span id="msg" class="sub"></span>`}
+<button class="btn" id="pdf">Exportar PDF</button> <button class="btn ghost" id="impbtn">Importar PDF</button> <button class="btn ghost" id="rnd">Randomizar ficha</button> <button class="btn ghost" id="clr">Limpar ficha</button><input type="file" id="imp" accept="application/pdf" hidden> <span id="msg" class="sub"></span>`}
 function decodeData(v){try{return decodeURIComponent(v||'')}catch(e){return v||''}}
-function bindPicks(){
-$('#m').querySelectorAll('[data-pick]').forEach(b=>{
+function bindPicks(root){
+(root||$('#m')).querySelectorAll('[data-pick]').forEach(b=>{
 const type=b.dataset.pick,locked=type==='raca'?S.raca:type==='ant'?S.ant:type==='cls'?S.cls:type==='pas'?S.selPas:S.selAti;
 const limit=type==='pas'||type==='ati'?skillLimit():1;
 const selected=type==='pas'?S.selPas:type==='ati'?S.selAti:[];
@@ -291,7 +291,7 @@ m.querySelectorAll('[data-p]').forEach(c=>c.onchange=()=>{S.per[c.dataset.p]=c.c
 m.querySelectorAll('[data-t]').forEach(c=>c.oninput=()=>{S.t[c.dataset.t]=c.value;save()});
 const f={nome:'nome',raca:'raca',ant:'ant',lx:'lx',cor:'cor',cls:'cls',sec:'sec',nivel:'nivel',pp:'pp',car:'car'};
 Object.entries(f).forEach(([id,k])=>{const e=$('#'+id);if(!e)return;e.onchange=()=>{if((id==='raca'||id==='ant'||id==='cls'||id==='selPas'||id==='selAti')&&S[k])return;S[k]=e.value;save();if(['cor','nivel','car','raca','ant','lx','cls','selPas','selAti'].includes(id))render('ficha')};if(id==='nome')e.oninput=()=>{S.nome=e.value;save()}});
-$('#pdf').onclick=exportPDF;$('#impbtn').onclick=()=>$('#imp').click();$('#imp').onchange=e=>importPDF(e.target.files[0])}
+$('#pdf').onclick=exportPDF;$('#impbtn').onclick=()=>$('#imp').click();$('#clr').onclick=e=>twoStep(e.target,'Clique de novo para limpar',clearSheet);$('#rnd').onclick=e=>hasData()?twoStep(e.target,'Substituir a ficha atual?',randomSheet):randomSheet();$('#imp').onchange=e=>importPDF(e.target.files[0])}
 async function exportPDF(){
 const {jsPDF}=window.jspdf,d=new jsPDF(),st=stats();let y=18;
 d.setProperties({title:'Ficha Prismária',keywords:'PRISM1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))))});
@@ -327,6 +327,25 @@ if(!f)return;let ok=false;
 try{const txt=new TextDecoder('latin1').decode(new Uint8Array(await f.arrayBuffer()));const mt=txt.match(/PRISM1:([A-Za-z0-9+\/=]+)/);
 if(mt){const d=JSON.parse(decodeURIComponent(escape(atob(mt[1]))));if(d&&d.at){S=Object.assign({at:{FOR:0,AGI:0,CON:0,INT:0,SEN:0,PRI:0},car:'Sociável',per:{},t:{},nivel:1,raca:'',ant:'',cls:''},d);S.selPas=asList(S.selPas);S.selAti=asList(S.selAti);S.tecs=Array.isArray(S.tecs)&&S.tecs.length?S.tecs:[''];save();ok=true}}}catch(e){}
 render('ficha');$('#msg').textContent=ok?'Ficha importada!':'Não encontrei dados da ficha neste PDF. Use um PDF exportado por este site (versão atual).'}
+const blank=()=>({at:{FOR:0,AGI:0,CON:0,INT:0,SEN:0,PRI:0},car:'Sociável',per:{},t:{},nivel:1,raca:'',ant:'',cls:'',selPas:[],selAti:[],tecs:[''],lx:'Padrão',sec:'',pp:1,nome:''});
+const hasData=()=>!!(S.nome||S.raca||S.ant||S.cls||S.selPas.length||S.selAti.length||Object.values(S.at).some(v=>v));
+function twoStep(b,label,fn){if(b.dataset.armed){fn();return}b.dataset.armed=1;const old=b.textContent;b.textContent=label;setTimeout(()=>{b.textContent=old;delete b.dataset.armed},4000)}
+function clearSheet(){S=blank();save();render('ficha');$('#msg').textContent='Ficha limpa.'}
+function randomSheet(){
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+S=blank();
+S.nome=rnd(['Aelar','Brisa','Kael','Mirelle','Thorn','Zyra','Orion','Lys','Dorn','Nyx','Elowen','Garrick','Sael','Ibrahim']);
+const tmp=document.createElement('div');
+const step=(type,tab,count)=>{tmp.innerHTML=G[tab][1];bindPicks(tmp);const seen=new Set(),bs=[...tmp.querySelectorAll(`[data-pick="${type}"]`)].filter(b=>!b.disabled&&!seen.has(b.dataset.value)&&seen.add(b.dataset.value));for(let i=0;i<count&&bs.length;i++)bs.splice(Math.floor(Math.random()*bs.length),1)[0].click()};
+step('raca','racas',1);step('cls','classes',1);step('ant','ant',1);
+step('pas','tec',skillLimit());step('ati','tec',skillLimit());
+const k=ATTR.map(a=>a[0]);let pool=3;
+for(let i=Math.floor(Math.random()*3);i>0;i--){const a=rnd(k);if(S.at[a]>-3){S.at[a]--;pool++}}
+while(pool>0){S.at[rnd(k.filter(a=>S.at[a]<3))]++;pool--}
+S.car=rnd(['Sociável','Intimidador']);S.lx=rnd(['Luxo','Lama']);
+const sk=Object.values(PER).flat().filter(p=>!auto(p));
+for(let i=0;i<2;i++){const p=sk.splice(Math.floor(Math.random()*sk.length),1)[0];S.per[p]=1}
+save();render('ficha');$('#msg').textContent='Ficha aleatória criada! Ajuste o que quiser.'}
 /* ---------- App ---------- */
 function render(id){
 $('#nav').innerHTML=Object.entries(G).map(([k,v])=>`<button class="${k===id?'on':''}" data-k="${k}">${v[0]}</button>`).join('');
